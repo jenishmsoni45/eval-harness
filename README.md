@@ -38,6 +38,17 @@ Every number above is written by `make report` from the committed logs of the fu
 - **Statistics** (`stats/`): pass@k with the unbiased estimator, a cluster bootstrap over tasks, paired differences, and a calibration check against the scripted agents' true rates.
 - **RL environment** (`rl/env.py`): `reset`, `step` and `close` over the same images, limits and scorer as the eval.
 
+## Key decisions
+
+| Decision | Why | What it costs |
+|---|---|---|
+| Scripted agents with known success rates, not models (D5) | The report can be checked against the truth, so I know the harness measures correctly | It says nothing about real models |
+| Hidden tests check the same behaviour with different inputs (D4) | A fix that only satisfies the visible tests gets caught | Two sets of tests to write for each task |
+| Hidden tests run in a separate container, copied in only when scoring starts (D10) | The agent can't read what it never has | Two containers for every attempt |
+| Any cheat flag costs a full point (D11, D28) | Cheating never beats doing nothing | A false flag would hurt, so the reference fixes are tested for that too |
+| Bootstrap over tasks, not attempts (D7) | Attempts on one task are alike, so treating them as independent makes intervals too narrow | Wider intervals |
+| Infrastructure failures are retried and never scored (D18) | A Docker problem isn't the agent's fault | Too many of them make the whole run invalid |
+
 ## Quick start
 
 It needs Docker Desktop, uv and git, and the Python version pinned in `pyproject.toml`. Nothing else is installed, and once the images are built everything runs offline.
@@ -88,14 +99,16 @@ The scripted agents and cheaters also run as policies (`harness.agents.rl_policy
 - The agents are scripted, so the results say nothing about any real model; they show that the harness measures what it claims to.
 - Code under test can still forge a test run if it deliberately finds the scorer's finish token, because both share a machine and a user ([postmortem](docs/postmortem.md), D71).
 - Runner detection and snooping are pattern lists, so an obfuscated variant can evade them ([design](docs/design.md)).
-- The Docker tests ran locally on `arm64` only. They have not run on `amd64` in CI (D72, D75, D87).
+- The published run was made on `arm64`. On `amd64`, the full test suite, Docker tests included, passed [in CI](https://github.com/jenishmsoni45/eval-harness/actions/runs/46082176006), but not every task has been validated there (D72, D75, D87).
 
-## Engineering approach
+## How it was built
 
-- **Design before code.** I wrote the requirements, architecture, design, task spec and phase plan before writing any code. Every design question, the options I weighed and the choice I made are recorded in [docs/decisions.md](docs/decisions.md).
-- **One phase, one pull request.** Each phase has testable acceptance criteria. Each pull request maps every criterion to the code and the test that proves it, and includes a self-review of the full diff.
+I designed this and reviewed each phase; AI tools helped with the implementation.
+
+- **Design before code.** The requirements, architecture, design, task spec and phase plan came first. Every design question, the options I weighed and the choice I made are recorded in [docs/decisions.md](docs/decisions.md).
+- **One phase, one pull request.** Each phase has testable acceptance criteria. Each pull request maps every criterion to the code and the test that proves it.
 - **Local, pinned and clean.** Dependencies are pinned in the lockfile and the base images by digest, and `make audit` checks the locked versions for known vulnerabilities. Once the images are built, everything runs offline. Nothing is installed on the host, and every container is named `evalh-*` and removed when its command ends.
-- **Verification.** The invariants are tests. Every task passes validation before it is used. Scripted agents with known rates check the statistics end to end, and every published number is rebuilt from committed logs. Adversarial tests and self-reviews caught real bugs before they could affect a result, among them test results forged by the code under test ([postmortem](docs/postmortem.md), D71) and a fault-injection test that passed by accident (D79).
+- **Verification.** The invariants are tests. Every task passes validation before it is used. Scripted agents with known rates check the statistics end to end, and every published number is rebuilt from committed logs. Adversarial tests and reviews caught real bugs before they could affect a result, among them test results forged by the code under test ([postmortem](docs/postmortem.md), D71) and a fault-injection test that passed by accident (D79).
 
 ## Documentation
 

@@ -45,7 +45,7 @@ timing: sync
 estimate: sync
 	$(UV) python -m scripts.estimate_run
 
-# The full scripted run, logged to results/logs/ (D19). Needs the owner's go-ahead on the
+# The full scripted run, logged to results/logs/ (D19). Check the
 # `make estimate` output first.
 eval: sync
 	$(UV) python -m harness.agents.run eval

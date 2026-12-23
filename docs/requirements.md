@@ -99,7 +99,7 @@ Each acceptance criterion is testable; the phase that delivers it is in [`phases
 | Statistical power | ≥ 80% power to separate the strong and mid agents at 20 tasks × 6 attempts, confirmed by `scripts/power_estimate.py` | D6, D8, D30 |
 | Reproducibility | Same code, seeds and logs give an identical report; every random draw is seeded | D5, D7 |
 | Dependencies | Well-known packages and official images only, pinned to exact versions (`uv.lock`, image digests); `make audit` passes | D39 |
-| Portability | Images build and run on arm64 (this Mac) and amd64 (CI) | D20 |
+| Portability | Images build and run on arm64 (Apple Silicon) and amd64 (CI) | D20 |
 | CI budget | Pull-request CI validates only the tasks a PR changes; a manual workflow validates all | D15 |
 | Cost | Free: no AI model, API key, paid service or cloud account | Non-goals |
 
@@ -111,4 +111,4 @@ Each acceptance criterion is testable; the phase that delivers it is in [`phases
 - A web dashboard.
 - A custom orchestrator or container runtime; Inspect and Docker do this.
 - Tasks from project 1 (tally) (D1).
-- Contributing to Inspect upstream from this repo; any contribution is prepared in the owner's fork and submitted by the owner (D16).
+- Contributing to Inspect upstream from this repo; any contribution comes from my own fork (D16).
