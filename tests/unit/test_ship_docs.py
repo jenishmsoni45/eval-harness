@@ -23,7 +23,7 @@ POSTMORTEM_SECTIONS = (
     "What remains",
     "Lessons",
 )
-# PLAN.md section 6: the talk covers the tasks, sandbox, grading, statistics, demo and RL parts.
+# The talk covers the tasks, sandbox, grading, statistics, demo and RL parts.
 TALK_TOPICS = ("tasks", "sandbox", "reward hacking", "statistics", "demo", "rl environments")
 NOT_NUMBERS = re.compile(
     r"`[^`\n]*`|\]\([^)\s]*\)|\b[EDR]\d+\b|§\d+|\bPhase \d\b|\bpass@\d+|^#+ \d+\.", re.MULTILINE

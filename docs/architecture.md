@@ -6,7 +6,7 @@ How the parts fit together. The format of a task is in [`task-spec.md`](task-spe
 
 ```mermaid
 flowchart LR
-  subgraph host["Host (this Mac or a CI runner)"]
+  subgraph host["Host (a laptop or a CI runner)"]
     direction TB
     bank["task_bank/{id}/<br/>task.yaml · instructions.md<br/>Dockerfile · repo/"]
     secret["task_bank/{id}/<br/>hidden_tests/ · solution.patch<br/>wrong.patch · partial.patch"]
@@ -178,8 +178,8 @@ flowchart LR
 ## Repo layout
 
 ```
-project-5-eval-harness/
-├── PLAN.md  README.md  Makefile  pyproject.toml  uv.lock
+eval-harness/
+├── README.md  Makefile  pyproject.toml  uv.lock
 ├── .github/   pull_request_template.md  workflows/ci.yml  workflows/validate-all.yml
 ├── docs/      requirements.md  architecture.md  design.md  task-spec.md  decisions.md  phases.md  postmortem.md
 ├── images/    python/Dockerfile  go/Dockerfile  rust/Dockerfile
@@ -192,4 +192,4 @@ project-5-eval-harness/
 └── results/   logs/  reports/
 ```
 
-This refines PLAN.md §7: `images/` holds the base images, `harness/agents/` holds the scripted agents, `scripts/power_estimate.py` comes from D8, `tests/unit/` holds unit tests, and `validate-all.yml` comes from D15.
+`images/` holds the base images, `harness/agents/` holds the scripted agents, `scripts/power_estimate.py` comes from D8, `tests/unit/` holds unit tests, and `validate-all.yml` comes from D15.

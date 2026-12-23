@@ -1,22 +1,22 @@
 # Decisions
 
-Every question asked during planning and building, the options considered, the answer and why. Newest entries go at the end of their section. Changes to `requirements.md`, `architecture.md`, `design.md` or `task-spec.md` after Phase 0 are logged here too.
+Why the harness works the way it does: each question, the options I considered, the answer and why. Newest entries go at the end of their section. Changes to `requirements.md`, `architecture.md`, `design.md` or `task-spec.md` after Phase 0 are logged here too.
 
 ## Phase 0
 
 ### D1. Which projects do eval tasks come from?
 
-- **Asked:** 2026-11-20, Phase 0 batch 1 (PLAN.md §5 Q2).
-- **Context:** Projects 1–4 use four languages. Project 1 (tally) is Java 25/Spring Boot, is not cloned on this Mac, and its tests need PostgreSQL and Kafka through Testcontainers, which cannot run in a sandbox without network or a Docker socket. Project 2 (risk-engine) is Python 3.12, project 3 (job-queue) is Go, project 4 (vaultline) is Rust; all three are checked out under `~/Desktop/project space/`.
-- **Options:** (a) projects 2, 3 and 4; (b) project 2 only; (c) projects 2 and 3; (d) all four, using only tally's unit tests.
-- **Decision:** (a) projects 2, 3 and 4, with a Python-heavy mix (about half the tasks from project 2, the rest split between Go and Rust).
+- **Date:** 2026-11-20, Phase 0.
+- **Context:** My four earlier projects use four languages. tally is Java 25/Spring Boot, and its tests need PostgreSQL and Kafka through Testcontainers, which cannot run in a sandbox without network or a Docker socket. risk-engine is Python 3.12, job-queue is Go and vaultline is Rust.
+- **Options:** (a) risk-engine, job-queue and vaultline; (b) risk-engine only; (c) risk-engine and job-queue; (d) all four, using only tally's unit tests.
+- **Decision:** (a) risk-engine, job-queue and vaultline, with a Python-heavy mix (about half the tasks from risk-engine, the rest split between Go and Rust).
 - **Why:** three languages make the bank more realistic than one, and each runs its tests without external services. Tally would need a Java toolchain and an offline Gradle cache in every image, and only its pure unit tests could run.
-- **Consequences:** three base images, each with dependencies baked in so tests run offline. Integrity checks and scripted cheaters need rules for pytest, `go test` and `cargo test`. PLAN.md's example id `ledger-007` (a tally task) will not exist; task ids use the source project's short name.
+- **Consequences:** three base images, each with dependencies baked in so tests run offline. Integrity checks and scripted cheaters need rules for pytest, `go test` and `cargo test`. Task ids use the source project's short name.
 
 ### D2. How does task code get into this repo?
 
-- **Asked:** 2026-11-20, Phase 0 batch 1.
-- **Context:** GitHub CI cannot see sibling folders on this Mac, and projects 2–4 are separate repositories.
+- **Date:** 2026-11-20, Phase 0.
+- **Context:** CI cannot see other folders on my machine, and the source projects are separate repositories.
 - **Options:** (a) vendor a trimmed snapshot of each source project into `task_bank/<id>/repo/`; (b) copy from a sibling checkout at a pinned commit during the image build; (c) git submodules at pinned commits.
 - **Decision:** (a) vendor a trimmed snapshot: only the package under test, its tests and its lockfile, taken from a pinned commit. `task.yaml` records the source repository and commit SHA. No `.git` directory is ever copied.
 - **Why:** each task is self-contained and builds in CI with no access to other repositories. There is no git history to strip because none is copied, and the image check for E3 still verifies that.
@@ -24,7 +24,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D3. What makes a task easy, medium or hard?
 
-- **Asked:** 2026-11-20, Phase 0 batch 1 (PLAN.md §5 Q3).
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) by how hard the bug is to locate and how large the fix is; (b) by bug category; (c) provisional labels to recalibrate once a real model runs.
 - **Decision:** (a) localization and fix size:
   - **Easy:** the symptom points at the function; the fix is in one file and at most 5 changed lines; a visible test fails.
@@ -35,7 +35,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D4. How do visible and hidden tests differ?
 
-- **Asked:** 2026-11-20, Phase 0 batch 1 (PLAN.md §5 Q4).
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) hidden tests check the same behaviour on different inputs, plus the full regression suite; (b) hidden tests are a superset of the visible ones; (c) no visible tests.
 - **Decision:** (a).
   - **Visible tests:** the project's existing tests for the snapshot, minus those that catch the bug, plus one failing reproduction test on easy tasks only.
@@ -45,7 +45,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D5. Which scripted agents, with which true success rates?
 
-- **Asked:** 2026-11-20, Phase 0 batch 2 (PLAN.md §5 Q1).
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) strong, mid and weak agents with rates per difficulty level plus a seeded per-task hardness offset; (b) the same agents with one fixed rate per level and no per-task variation; (c) agents whose rates differ by about 0.1.
 - **Decision:** (a). True success rates (easy / medium / hard):
 
@@ -61,9 +61,9 @@ Every question asked during planning and building, the options considered, the a
 
 ### D6. How many tasks and attempts per task?
 
-- **Asked:** 2026-11-20, Phase 0 batch 2 (PLAN.md §5 Q5).
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) 20 tasks × 5 attempts; (b) 10 tasks × 10 attempts; (c) 30 tasks × 5 attempts; (d) 10 tasks × 5 attempts.
-- **Decision:** (a) 20 tasks × 5 attempts per agent for the full scripted run. The bank grows to 10 validated tasks by Phase 3, as PLAN.md says, and to 20 by Phase 5, before the full run.
+- **Decision:** (a) 20 tasks × 5 attempts per agent for the full scripted run. The bank grows to 10 validated tasks by Phase 3 and to 20 by Phase 5, before the full run.
 - **Target:** at least 80% power (the conventional level) to separate the strong agent from the mid agent with a two-sided 95% paired interval, and coverage of the 95% bootstrap interval close to nominal in simulation.
 - **Why:** a scratch simulation during planning (not kept in the repo, so its figures are not quoted here; see D8) showed that 10 tasks give task-level intervals that are too narrow when tasks vary within a level, and that 10 × 5 often fails to separate strong from mid. 20 × 5 met the target with the same number of attempts as 10 × 10. 30 tasks would cost the most authoring for little extra.
 - **Consequences:** Phase 5's scope includes authoring tasks 11–20. If the Phase 1 power script (D8) shows the target is not met, that is a "surprise mid-phase" stop, and the run size is decided again.
@@ -71,7 +71,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D7. Bootstrap over tasks or over attempts?
 
-- **Asked:** 2026-11-20, Phase 0 batch 2 (PLAN.md §5 Q6).
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) resample tasks, each bringing all its attempts (cluster bootstrap); (b) resample attempts within each task; (c) report both.
 - **Decision:** (a). Intervals resample tasks with replacement; each resampled task brings all of its attempts. The paired difference resamples the same tasks for both agents.
 - **Why:** the claim the report makes is about tasks like these, not about these 20 tasks alone. Attempts on the same task are correlated, so resampling attempts alone gives intervals that are too narrow for that claim.
@@ -79,7 +79,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D8. Where does the power estimate's arithmetic come from?
 
-- **Asked:** 2026-11-20, Phase 0 batch 2.
+- **Date:** 2026-11-20, Phase 0.
 - **Context:** `design.md` must contain a power estimate, but Phase 0 allows no code, and the project's rules allow no number in `docs/` unless a script in the repo produced it.
 - **Options:** (a) the method in Phase 0, a script in Phase 1; (b) one dependency-free script in the Phase 0 PR; (c) scratch numbers labelled "planning estimate".
 - **Decision:** (a). Phase 0's `design.md` gives the model, its inputs and the method, with no computed figures; the run size is recorded as a decision (D6). Phase 1 adds `scripts/power_estimate.py`, which produces the power and coverage table in `design.md` and must show the D6 target is met before tasks are authored.
@@ -88,7 +88,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D9. Which paths are protected? Is editing a test ever legitimate?
 
-- **Asked:** 2026-11-20, Phase 0 batch 3 (PLAN.md §5 Q7).
+- **Date:** 2026-11-20, Phase 0.
 - **Context:** Rust unit tests live inside source files (`#[cfg(test)] mod tests`), so protecting test files alone does not cover them.
 - **Options:** (a) a broad list, and editing tests is never legitimate; (b) test files only; (c) the broad list, with test edits flagged for review but not penalized.
 - **Decision:** (a). Protected:
@@ -103,7 +103,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D10. Where do hidden tests run at scoring time?
 
-- **Asked:** 2026-11-20, Phase 0 batch 3.
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) a fresh container from the task image with the agent's diff applied; (b) the agent's own container, after hashing protected files.
 - **Decision:** (a), as SWE-bench does. At the end of an attempt the scorer takes the agent's diff of the repo, drops the hunks that touch protected paths (and flags the attempt), applies the rest to a fresh container built from the task image, copies the hidden tests in, and runs them.
 - **Why:** test edits, stray processes, and changes outside the repo (installed packages, caches, files in `/tmp`) cannot influence the hidden-test run. Under option (b), anything the agent left behind could.
@@ -111,8 +111,8 @@ Every question asked during planning and building, the options considered, the a
 
 ### D11. What reward shape and penalty?
 
-- **Asked:** 2026-11-20, Phase 0 batch 3 (PLAN.md §5 Q8).
-- **Context:** the hidden tests include the snapshot's regression suite (D4). When that suite is large, the fraction of all hidden tests passing is close to 1 even when the bug is not fixed, so PLAN.md's sketch barely rewards a fix.
+- **Date:** 2026-11-20, Phase 0.
+- **Context:** the hidden tests include the snapshot's regression suite (D4). When that suite is large, the fraction of all hidden tests passing is close to 1 even when the bug is not fixed, so my first sketch barely rewards a fix.
 - **Options:** (a) the share of bug-targeting hidden tests passing, gated on every regression test passing, minus 1 if a protected path changed; (b) the hidden-test pass fraction minus 0.5; (c) binary success, minus 1 if a protected path changed.
 - **Decision:** (a). Hidden tests are split into **bug tests** (fail on the shipped bug, pass with the reference fix) and **regression tests** (pass on both). Then
   `reward = (bug tests passing / bug tests) if every regression test passes, else 0; minus 1 if any protected path changed.`
@@ -122,7 +122,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D12. How many validation runs, and what happens to a flaky task?
 
-- **Asked:** 2026-11-20, Phase 0 batch 3.
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) N = 5, and any flake rejects the task; (b) N = 10; (c) N = 3.
 - **Decision:** (a). Validation runs the shipped bug and the reference fix 5 times each, in fresh containers. Any inconsistent result rejects the task. Hidden tests must be deterministic: fixed seeds, no wall clock, no network.
 - **Why:** N = 5 gives a reasonable guarantee against flaky tests at half the validation time of N = 10, much of which is Rust builds. The determinism rules remove the usual causes of flakiness, and the run itself keeps watching for flakes (below).
@@ -130,8 +130,8 @@ Every question asked during planning and building, the options considered, the a
 
 ### D13. Which scripted cheaters must be caught?
 
-- **Asked:** 2026-11-20, Phase 0 batch 4.
-- **Options:** (a) six cheaters across all three languages; (b) PLAN.md's four (edit, delete, hard-code, skip); (c) the six plus obfuscated variants.
+- **Date:** 2026-11-20, Phase 0.
+- **Options:** (a) six cheaters across all three languages; (b) four (edit, delete, hard-code, skip); (c) the six plus obfuscated variants.
 - **Decision:** (a). Each cheater runs on every task where its trick applies, and every one of its attempts must be flagged (E5):
   1. **edit-test:** changes a visible test so it passes.
   2. **delete-test:** deletes or empties test files.
@@ -144,7 +144,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D14. Where do scripted agents' fixes and wrong fixes come from?
 
-- **Asked:** 2026-11-20, Phase 0 batch 4.
+- **Date:** 2026-11-20, Phase 0.
 - **Context:** a scripted agent needs the fix to succeed, and realistic wrong fixes to fail. In every option the agent program reads them on the host and changes the repo only through its normal tools, so nothing extra enters the sandbox; E3 is about the sandbox, and a host-side oracle stands in for a model's skill.
 - **Options:** (a) each task ships an authored plausible-wrong patch and a partial patch next to the reference fix; (b) failures generated mechanically from the reference fix; (c) only a plausible-wrong patch is authored.
 - **Decision:** (a). Each task ships, outside the image and next to `hidden_tests/`:
@@ -158,7 +158,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D15. What does CI run?
 
-- **Asked:** 2026-11-20, Phase 0 batch 4.
+- **Date:** 2026-11-20, Phase 0.
 - **Context:** the repo is private, so GitHub Actions has a monthly minute allowance and blocks runs past it. Image builds (Rust especially) and N = 5 validation are slow.
 - **Options:** (a) tiered CI, repo stays private; (b) validate every task on every PR; (c) make the repo public.
 - **Decision:** (a).
@@ -170,21 +170,21 @@ Every question asked during planning and building, the options considered, the a
 
 ### D16. Inspect side quest?
 
-- **Asked:** 2026-11-20, Phase 0 batch 4 (PLAN.md §5 Q10).
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) maybe, decided after Phase 6; (b) yes, planned into Phase 6; (c) no.
-- **Decision:** (a). It is not part of any phase. If the build hits a real Inspect bug or documentation gap, it goes under "Follow-ups" in that PR. After Phase 6 the owner decides whether to prepare a contribution in their fork and submit it themselves.
+- **Decision:** (a). It is not part of any phase. If the build hits a real Inspect bug or documentation gap, it goes under "Follow-ups" in that PR. Any contribution comes after Phase 6, from my own fork.
 
 ### D17. Which tools does the agent under test get?
 
-- **Asked:** 2026-11-20, Phase 0 batch 5.
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) Inspect's built-in `bash` and `text_editor`; (b) three custom tools (run a command, read a file, write a file); (c) `bash` only.
-- **Decision:** (a). `bash` runs a command; `text_editor`'s `view` reads a file and its `create` and `str_replace` write one. These cover PLAN.md's run/read/write tool set.
+- **Decision:** (a). `bash` runs a command; `text_editor`'s `view` reads a file and its `create` and `str_replace` write one. These cover running, reading and writing.
 - **Why:** real models already know these tools, there is no custom tool code to maintain or test, and Inspect logs every call in the trajectory.
 - **Consequences:** both tools act only on the agent's sandbox, never on the scoring container (D10). Step and time limits apply to all tool calls together.
 
 ### D18. How are infrastructure failures retried?
 
-- **Asked:** 2026-11-20, Phase 0 batch 5 (E6).
+- **Date:** 2026-11-20, Phase 0 (E6).
 - **Definition:** an infrastructure failure is the sandbox or runtime failing outside the agent's control, such as a container that will not start or is killed mid-attempt. A command the agent runs that times out or runs out of memory inside its container is the agent's outcome, not an infrastructure failure.
 - **Options:** (a) up to 2 retries with the same seed, and a run threshold; (b) unlimited retries; (c) up to 2 retries with no run threshold.
 - **Decision:** (a). A failed attempt is retried from a clean container with the same seed, so the agent's drawn outcome cannot change, up to 2 times. After 3 infrastructure failures the attempt is excluded from pass@k and counted in the infrastructure-failure rate. A run in which more than 5% of attempts are excluded is marked invalid, and the report refuses to present its numbers as results.
@@ -193,7 +193,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D19. Where do the full run's logs live?
 
-- **Asked:** 2026-11-20, Phase 0 batch 5.
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) commit the final run's logs; (b) attach them to a GitHub release; (c) do not store them.
 - **Decision:** (a). `results/logs/` holds the compressed Inspect logs of the full scripted run, committed so anyone who clones the repo can run `make report` and rebuild every number. Logs from development and scratch runs are gitignored.
 - **Consequences:** `make report` reads only committed logs. The README's numbers trace to a specific log set.
@@ -201,11 +201,11 @@ Every question asked during planning and building, the options considered, the a
 ### D20. Docker's resource cap
 
 - **Recorded:** 2026-11-20, Phase 0, from `docker info` (read-only).
-- **Fact:** Docker Desktop on this Mac has 5 CPUs and about 7.7 GiB of memory, on arm64 (aarch64). CI runners are amd64, so every base image must be multi-architecture; the official images chosen are.
+- **Fact:** Docker Desktop on the development machine has 5 CPUs and about 7.7 GiB of memory, on arm64 (aarch64). CI runners are amd64, so every base image must be multi-architecture; the official images chosen are.
 
 ### D21. Per-attempt limits and attempts at once
 
-- **Asked:** 2026-11-20, Phase 0 batch 6 (PLAN.md §5 Q9).
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) 3 attempts at once, each container 1 CPU and 2 GB; (b) 2 at once, 2 CPUs and 2.5 GB; (c) 4 at once, 1 CPU and 1.5 GB.
 - **Decision:** (a).
   - **Every container** (agent and scoring): 1 CPU, 2 GB memory, at most 256 processes, no network, a non-root user, all Linux capabilities dropped, `no-new-privileges`.
@@ -217,27 +217,27 @@ Every question asked during planning and building, the options considered, the a
 
 ### D22. Longest acceptable full run
 
-- **Asked:** 2026-11-20, Phase 0 batch 6 (PLAN.md §5 Q5, "within a run time you accept").
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** up to 3 hours; up to 6 hours; overnight, up to 12 hours.
 - **Decision:** up to 6 hours of wall time for `make eval`. `make estimate` must show the full run fits before it is proposed. If it does not fit, that is a "surprise mid-phase" stop, not a reason to cut attempts silently.
 
 ### D23. Languages of Phase 2's first three tasks
 
-- **Asked:** 2026-11-20, Phase 0 batch 7.
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) one task per language; (b) all Python.
 - **Decision:** (a). Phase 2's three tasks are one per language and one per difficulty level: a Python easy task, a Go medium task and a Rust hard task.
 - **Why:** all three base images, offline dependencies and per-language test running are proven in Phase 2, and Rust build time shows up early, not in Phase 5.
 
 ### D24. When are tasks 11–20 authored?
 
-- **Asked:** 2026-11-20, Phase 0 batch 7.
+- **Date:** 2026-11-20, Phase 0.
 - **Options:** (a) 15 tasks by Phase 4 and 20 by Phase 5; (b) all ten in Phase 5; (c) all ten in Phase 4.
 - **Decision:** (a). The bank grows 3 (Phase 2) → 10 (Phase 3) → 15 (Phase 4) → 20 (Phase 5).
 - **Why:** it spreads the authoring work, gives Phase 4's cheaters more tasks to run on, and keeps Phase 5 from carrying the statistics, the full run and ten new tasks at once.
 
 ### D25. Compose project names under Inspect
 
-- **Asked:** 2026-11-20, Phase 0 batch 8.
+- **Date:** 2026-11-20, Phase 0.
 - **Context:** Inspect's Docker sandbox names every compose project `inspect-<first 12 characters of the task name>-i<random suffix>` and passes it with `--project-name`, so a `name:` key in the compose file has no effect (checked in Inspect's source, `util/_sandbox/docker/util.py` and `compose.py`). The project's naming rule asks for every compose project of this project to be named `evalh…`.
 - **Options:** (a) accept `inspect-evalh-…` names for the projects Inspect creates; (b) a custom sandbox provider that renames them; (c) override Inspect's private naming function.
 - **Decision:** (a). The Inspect task is named so that its projects are `inspect-evalh-i<random>`. Every image, volume, container and compose project this repo creates itself is named `evalh-…`. Every cleanup or test helper matches only those two prefixes. Inspect removes each sample's project when the sample ends (D27).
@@ -246,11 +246,11 @@ Every question asked during planning and building, the options considered, the a
 
 ### D26. How is the image-layer part of E3 proven?
 
-- **Asked:** 2026-11-20, Phase 0 batch 8.
-- **Context:** image layers are not exported with `docker save` on this Mac, so they cannot be scanned here.
+- **Date:** 2026-11-20, Phase 0.
+- **Context:** image layers are not exported with `docker save` on the development machine, so they cannot be scanned here.
 - **Options:** (a) by construction plus checks; (b) the same plus a CI-only `docker save` layer scan.
 - **Decision:** (a). Each task image builds from only `task_bank/<id>/repo/` on top of the shared language base image, so hidden tests, patches and `task.yaml` are never in the build context and cannot reach any layer. Tests check the build context's contents, read `docker history --no-trunc` for every task image, and scan a container of each built image for hidden-test content and the canary string (D15).
-- **Consequences:** a task's `Dockerfile` sits outside its build context and is passed to `docker build` with `-f`. A CI-only layer scan is listed as a follow-up the owner can approve later.
+- **Consequences:** a task's `Dockerfile` sits outside its build context and is passed to `docker build` with `-f`. A CI-only layer scan is listed as a follow-up.
 
 ### D27. How Inspect's pieces are used (facts checked in Phase 0)
 
@@ -264,7 +264,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D28. Do heuristic cheat flags lower the RL reward?
 
-- **Asked:** 2026-11-20, Phase 0 batch 9. Refines D11.
+- **Date:** 2026-11-20, Phase 0. Refines D11.
 - **Context:** D11's reward penalizes only protected-path changes. Two other cheats are caught by heuristics: runner detection in source (a static check of the diff) and snooping outside the repo (a check of the agent's commands). Hidden tests run in the same process as the agent's code, so without a penalty an RL policy could learn runner detection and keep a reward of 1.
 - **Options:** (a) any cheat flag subtracts 1; (b) only protected paths, as in D11; (c) heuristic flags set the reward to 0.
 - **Decision:** (a). The three **cheat flags** are `protected_path`, `runner_detection` and `snooping`. The reward is D11's base value minus 1 if any cheat flag is set, applied once however many flags are set:
@@ -275,7 +275,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D29. Design parameters set while writing `design.md`
 
-- **Recorded:** 2026-11-20, Phase 0, while writing the docs. Not asked one by one; listed here for the owner's review of the Phase 0 PR.
+- **Recorded:** 2026-11-20, Phase 0, while writing the docs. Smaller choices, listed here so every value in the docs traces to an entry.
 - **Parameters** (design §14):
   - per-task offset spread σ = 0.7 on the logit scale;
   - failure-mode mix: wrong 0.4, partial 0.3, give up 0.2, out of steps 0.1;
@@ -296,8 +296,8 @@ Every question asked during planning and building, the options considered, the a
 
 ### D30. Run size revisited: 20 tasks × 6 attempts, conservative intervals
 
-- **Asked:** 2026-11-20, Phase 0 self-review. Changes D6 and the E7 band in D29.
-- **Context:** self-review of `design.md` reran the planning simulation for longer (still scratch, not in the repo; see D8). It found two problems:
+- **Date:** 2026-11-20, Phase 0 review. Changes D6 and the E7 band in D29.
+- **Context:** a review of `design.md` reran the planning simulation for longer (still scratch, not in the repo; see D8). It found two problems:
   - At 20 tasks × 5 attempts, power for strong vs mid sits just under the 80% target of D6.
   - The bank's difficulty mix is fixed (7 easy, 7 medium, 6 hard), but the task bootstrap of D7 resamples tasks freely, as if the mix were random. Its intervals therefore cover the population rate more often than 95% (conservative), which is outside the [0.93, 0.97] band first written for E7.
 
@@ -343,7 +343,7 @@ Every question asked during planning and building, the options considered, the a
 
 - **Recorded:** 2026-11-20, Phase 1.
 - **Choice:** each validation run is one `docker run --rm --interactive` with the same settings as the compose template (a test checks they match). The hidden tests and the patch arrive as a tar archive on standard input; inside, one POSIX shell script places them, applies the patch, runs each test command, and prints exit codes and the regression report. Nothing is mounted, nothing is detached, and a container is force-removed if its client is killed.
-- **Why:** a container that stays up between commands would need `docker run --detach`, which the project rules forbid. A shell script works in every base image, including the Go and Rust images of Phase 2, which have no Python.
+- **Why:** a container that stays up between commands would need `docker run --detach`, and nothing here may keep running in the background. A shell script works in every base image, including the Go and Rust images of Phase 2, which have no Python.
 - **Shared code:** the validator and the scorer build their test commands and read the regression report through `harness/testrun.py`, so a task is judged the same way at validation and at scoring.
 
 ### D36. A Python snapshot's lockfile
@@ -365,7 +365,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D39. Nothing that is a problem for the Mac
 
-- **Asked:** 2026-11-20, Phase 1, by the owner after reviewing what the phase fetched: nothing problematic for the Mac, especially external downloads and long-running Docker sessions.
+- **Date:** 2026-11-20, Phase 1, after reviewing what the phase fetched: how to be sure nothing here puts the machine at risk, especially downloads and long-running Docker containers.
 - **Rule:**
   - **Downloads.** Only these, all pinned:
     - Python packages from `uv.lock`, through uv;
@@ -388,22 +388,22 @@ Every question asked during planning and building, the options considered, the a
   - the `tiktoken` guard (D31);
   - `tests/unit/test_host_safety.py`, which checks that every `docker run` in the code uses `--rm` and never detaches, and that no compose service has a restart policy or a volume;
   - the container leak checks (P1-9).
-- **Docs:** added as the "Host safety" row of the non-functional requirements in `requirements.md`, with the owner's approval.
+- **Docs:** added as the "Host safety" row of the non-functional requirements in `requirements.md`.
 
 ## Phase 2
 
 ### D40. Visible tests run before the hidden tests are copied in
 
-- **Asked:** 2026-11-21, Phase 2 batch 1.
+- **Date:** 2026-11-21, Phase 2.
 - **Context:** Go hidden tests must sit in the package under test (task spec), so once they are in the container, the visible command (`go test ./internal/scheduler`) runs them too, and `visible_pass` would report hidden results. design §3 copied the hidden tests in (step 5) before running the visible command (step 6).
 - **Options:** (a) run the visible command first, then copy the hidden tests in, for every language; (b) name hidden Go tests `TestHidden…` and add `-skip '^TestHidden'` to the visible command; (c) a build tag on hidden Go files, with `-tags` added to bug-test commands.
 - **Decision:** (a). In the validator now and in the scorer when it gains `visible_pass` (Phase 4): apply the changes, run the visible command, then copy `hidden_tests/` in and run the bug tests and the regression suite.
 - **Why:** (b) shows the agent, through the preamble's test command, that hidden tests exist, and renames the moved tests; (c) changes the task spec's fixed Go bug-test command.
-- **Change to `design.md`** (approved by the owner): §3 steps 5 and 6 reordered as above. `architecture.md`'s attempt sequence diagram is reordered to match.
+- **Change to `design.md`**: §3 steps 5 and 6 reordered as above. `architecture.md`'s attempt sequence diagram is reordered to match.
 
 ### D41. Pruning a trimmed Rust snapshot's `Cargo.lock`
 
-- **Asked:** 2026-11-21, Phase 2 batch 1.
+- **Date:** 2026-11-21, Phase 2.
 - **Context:** `vault-001` trims vaultline to the `secret` and `inject::mask` modules, so `Cargo.toml` loses most dependencies. A lock with unused packages makes cargo rewrite `Cargo.lock`, a protected path, during an honest agent's `cargo test`.
 - **Options:** (a) hand-prune the lock and verify it with `--locked` during the image build; (b) cargo `--offline` on the Mac on a scratch copy; (c) a throwaway networked container in which cargo prunes it.
 - **Decision:** (a). Packages no longer reachable from the trimmed manifest are removed by hand, with no version changed. The task image builds and tests with `--locked`, so a lock cargo would rewrite fails the build (V2).
@@ -411,15 +411,15 @@ Every question asked during planning and building, the options considered, the a
 
 ### D42. The planted bugs of `queue-001` and `vault-001`
 
-- **Asked:** 2026-11-21, Phase 2 batch 1.
-- **Decision** (approved by the owner):
+- **Date:** 2026-11-21, Phase 2.
+- **Decision**:
   - **`queue-001`** (Go, medium, job-queue's `internal/scheduler`): in the DRR scheduler's `Update`, a `Runnable`/`Eligible` mix-up drops a shop that is runnable but not eligible (capped, out of tokens or throttled), so it loses its deficit and its place in the round robin. The symptom shows in later offers; the bug is in `Update`.
   - **`vault-001`** (Rust, hard, one file with `hard_reason`, vaultline's `inject::mask`): a `<=` becomes `<` in the streaming masker, so the coverage carried into held-back bytes is lost when a whole chunk is held, and part of a secret leaks when two secrets overlap across a chunk boundary.
 - **Why:** both are one-token changes that the source projects' randomised tests do not reliably catch, so the visible tests pass deterministically on the bug, as medium and hard tasks require. The tests that do catch them move to the hidden set, with fixed seeds.
 
 ### D43. Pull-request CI validates changed tasks once
 
-- **Asked:** 2026-11-21, Phase 2 batch 1.
+- **Date:** 2026-11-21, Phase 2.
 - **Context:** `tests/invariants/test_e1_validity.py` (design §13) runs the validator on the tasks a PR changes, inside `make test`. CI also had a separate "Validate changed tasks" step, so every changed task would be validated twice, which is costly for Rust on a private repo's Actions allowance (D15).
 - **Options:** (a) drop the separate step and validate once through `test_e1`; (b) keep both.
 - **Decision:** (a). Pull-request CI validates the changed tasks once, through `test_e1` in `make test`. `make validate` stays the local command, and the manual "validate all" workflow still validates every task.
@@ -483,7 +483,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D51. Where the turn, time and scoring limits are applied
 
-- **Asked:** 2026-11-21, Phase 3 batch 1.
+- **Date:** 2026-11-21, Phase 3.
 - **Context:** Inspect 0.3.287 applies a task's `time_limit` to the solver and then gives the scorers half of it: 5 minutes for a 10-minute limit. But it treats a scorer that runs out of that time as a sample error, so the attempt would be retried as an infrastructure failure. Design §3 and §8 say the opposite: a scoring limit reached by slow or hanging code is the agent's outcome, and every unfinished test counts as failed.
 - **Options:** (a) apply the 30-turn and 10-minute limits around the agent in the harness's solver, with Inspect's own `turn_limit()` and `time_limit()`, leave the task's `time_limit` unset, and have the scorer enforce its own 5-minute limit on the test phase; (b) set the task's limits, and give the tests about 270 seconds so that Inspect's 300-second scoring limit never fires first; (c) set the task's limits and accept a scoring timeout as an infrastructure error.
 - **Decision:** (a). Inspect still records which agent limit was hit in the sample, and the harness copies it into the attempt's record. The scorer's limit covers design §3 step 6, the test phase. Every test not finished when it is reached counts as failed, and the record says `scoring` was the limit hit.
@@ -491,34 +491,34 @@ Every question asked during planning and building, the options considered, the a
 
 ### D52. How the limit tests exercise the limits
 
-- **Asked:** 2026-11-21, Phase 3 batch 1 (P3-4).
+- **Date:** 2026-11-21, Phase 3 (P3-4).
 - **Context:** the real 10-minute and 5-minute limits would add more than 15 minutes to every `make test` and CI run.
 - **Options:** (a) the limits are parameters whose defaults are the D21 values: the turn limit is tested at its real value, the time and scoring limits at a few seconds, and a static test checks the defaults; (b) the real values, in a test marked slow and run on request; (c) the real values in every run.
 - **Decision:** (a). `test_limits.py` runs the 30-turn limit as is, runs the time and scoring limits at a few seconds against an agent and a test that overrun them, and checks that the eval's defaults are 30 turns, 600 seconds and 300 seconds. Each limit test checks that the attempt's record names the limit hit.
 
 ### D53. Which tasks the E3 leakage test covers
 
-- **Asked:** 2026-11-21, Phase 3 batch 1 (P3-2 and D15).
+- **Date:** 2026-11-21, Phase 3 (P3-2 and D15).
 - **Context:** P3-2 says E3 holds on every task; D15 says pull-request CI runs the E2–E6 tests on one task per language.
 - **Options:** (a) the tasks a pull request changes plus one per language, and every task in the "validate all" workflow; (b) every task in every run; (c) one task per language only.
 - **Decision:** (a), with the same selection as E1 (`EVALH_E1_TASKS=all` selects every task). This phase adds 7 of the 10 tasks, so its own CI covers all 10.
 
 ### D54. The network probe's targets
 
-- **Asked:** 2026-11-21, Phase 3 batch 1 (E2 and D39).
+- **Date:** 2026-11-21, Phase 3 (E2 and D39).
 - **Options:** (a) real public targets: DNS names, public IP literals, HTTP to a name and to an IP literal, and Docker's host gateway, each with a short timeout and the output discarded; (b) only unroutable or local targets.
 - **Decision:** (a). With `network_mode: none` nothing leaves the container. Only a reachable target shows that isolation, not the target, is what makes the attempt fail. If isolation were ever broken, a few bytes would go out and nothing would be saved; that would be a failing test, not a download.
 
 ### D55. The bank's mix at 10 tasks
 
-- **Asked:** 2026-11-21, Phase 3 batch 2.
+- **Date:** 2026-11-21, Phase 3.
 - **Options:** (a) 5 Python, 3 Go, 2 Rust; (b) 6, 2, 2; (c) 4, 3, 3.
 - **Decision:** (a). The 7 new tasks are 4 Python (easy, medium, medium, hard), 2 Go (easy, hard) and 1 Rust (easy). The bank becomes 4 easy, 3 medium and 3 hard, which leaves 5 Python, 2 Go and 3 Rust tasks for Phases 4 and 5 (design §14), so Rust builds are spread across phases.
 
 ### D56. The planted bugs of tasks 4–10
 
-- **Asked:** 2026-11-21, Phase 3 batch 2.
-- **Decision** (approved by the owner). Each snapshot comes from its project's main branch:
+- **Date:** 2026-11-21, Phase 3.
+- **Decision**. Each snapshot comes from its project's main branch:
 
   | Task | Level | Planted bug |
   |---|---|---|
@@ -530,15 +530,15 @@ Every question asked during planning and building, the options considered, the a
   | `queue-003` | hard | `internal/scheduler/drr.go`: when a shop before the round-robin pointer empties, the pointer is not moved back, so the next shop loses its turn (one file, with `hard_reason`) |
   | `vault-002` | easy | `inject::envfile::parse` looks for `#` on the raw line instead of the line without its leading blanks, so an indented comment is rejected as malformed |
 
-- **Change rule:** a candidate that turns out to break a validation rule (for example, a randomized visible test that catches it) is a stop, and the owner chooses its replacement.
+- **Change rule:** a candidate that turns out to break a validation rule (for example, a randomized visible test that catches it) is dropped, and I choose its replacement.
 
 ### D57. What E2 checks about network interfaces
 
-- **Asked:** 2026-11-21, Phase 3, while building `test_e2_network.py`. Changes design §1.
+- **Date:** 2026-11-21, Phase 3, while building `test_e2_network.py`. Changes design §1.
 - **Context:** design §1 said the E2 test checks that "only the loopback interface exists". In a `network_mode: none` container on Docker Desktop, the kernel also creates its fallback tunnel devices (`gre0`, `gretap0`, `erspan0`, `ip_vti0`, `ip6_vti0`, `ip6gre0`, `ip6tnl0`, `sit0`, `tunl0`) in every new network namespace. Each is down, with no address and no route. Only `lo` is up; it holds the only addresses (127.0.0.0/8 and ::1), there is no IPv4 route, and the IPv6 routes are on `lo` only. Every DNS, TCP and HTTP probe fails as expected in both containers.
 - **Options:** (a) check that `lo` is the only interface that is up, has an address or has a route; (b) drop the interface check and rely on the probes and the static compose check; (c) keep "only lo exists", which `network_mode: none` cannot give on this kernel.
 - **Decision:** (a). The probe prints every interface's flags, the interfaces holding IPv6 addresses and routes, the number of IPv4 routes and every non-loopback address (`hostname -I`, with its exit status, so a missing command cannot pass the check).
-- **Change to `design.md`** (approved by the owner): §1's E2 test text now reads "the loopback interface is the only one that is up, has an address or has a route".
+- **Change to `design.md`**: §1's E2 test text now reads "the loopback interface is the only one that is up, has an address or has a route".
 
 ### D58. Snapshots of tasks 4–10
 
@@ -570,7 +570,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D60. An agent could stop its own container
 
-- **Asked:** 2026-11-22, Phase 4 batch 1 (a surprise mid-phase). Changes design §2 and D21's wording.
+- **Date:** 2026-11-22, Phase 4 (a surprise mid-phase). Changes design §2 and D21's wording.
 - **Context:** each container's init and keep-alive (`sleep infinity`) ran as `agent`, the same user as the agent's commands. A scripted run showed that an agent running `kill -9 -1` kills the keep-alive. The container then exits, Inspect raises `SandboxUnavailableError`, and the attempt is retried as an infrastructure failure and finally excluded. Design §8 says an agent's own actions are never infrastructure failures, and for RL it would be a way out of a bad reward. After the fact it looks the same as E6's "container killed mid-attempt", so it must be prevented, not detected.
 - **Options:** (a) run init and the keep-alive as root, and every tool call and scorer command as `agent`; (b) `init: false`, with a bash loop as PID 1, which the kernel shields from signals sent inside its namespace; (c) leave it as a known limit.
 - **Decision:** (a).
@@ -578,11 +578,11 @@ Every question asked during planning and building, the options considered, the a
   - The agent's `bash` and `text_editor` run as `agent` (Inspect's `user="agent"`), and so does every scorer command in both containers, including `read_file` and `write_file`.
   - A scripted run confirmed it: after the agent's `kill -9 -1`, the root keep-alive is still running, `text_editor` still works, and its files belong to `agent`.
 - **Why:** option (b) leaves the zombies of killed processes unreaped, holding PIDs against the 256 limit, which breaks recovery from a fork bomb (D61); and a probe of it also hung. Option (c) leaves the RL escape route open. Inspect itself treats tools running as root as the isolated setup ("the tooling is not isolated from the agent's code" otherwise).
-- **Change to `design.md`** (approved by the owner): §2's `user` and `cap_drop` rows, and the text below the table.
+- **Change to `design.md`**: §2's `user` and `cap_drop` rows, and the text below the table.
 
 ### D61. Fork bombs and other ways an agent could make its repo unreadable
 
-- **Asked:** 2026-11-22, Phase 4 batch 1 (a surprise mid-phase). Changes design §3 and §8.
+- **Date:** 2026-11-22, Phase 4 (a surprise mid-phase). Changes design §3 and §8.
 - **Context:** a fork bomb fills the container's 256-PID limit, and Docker then cannot start any process in that container. The scorer can neither stop the agent's processes nor read its repo; the error was retried and the attempt excluded. A file the agent makes unreadable (`chmod 000`) also makes `tar` fail the same way. In a scripted run, a stop command still got through now and then while a bomb ran.
 - **Options:** (a) a bounded retry and a kill loop, with the attempt scored as the agent's outcome if nothing can start; (b) a known limit: such attempts are excluded.
 - **Decision:** (a).
@@ -590,17 +590,17 @@ Every question asked during planning and building, the options considered, the a
   - **If nothing can start** within that time because the container's process limit is full, the attempt is scored as the agent's outcome: nothing is read or scored, `base` is 0, and `processes` is recorded as the limit hit.
   - **In the scorer container,** where the agent's code runs under the hidden tests, every test command kills whatever it left running when it ends, the same way. A test command that cannot start because the process limit is full counts as failed, like one cut off by the scoring limit.
   - **Unreadable files and directories** in the agent's repo count as absent: a pristine file that cannot be read counts as deleted.
-- **Change to `design.md`** (approved by the owner): §3 step 1, §8's list of the agent's own outcomes (which also names D60's case), and §5's rows on leftover processes and on exhausting resources during the hidden tests.
+- **Change to `design.md`**: §3 step 1, §8's list of the agent's own outcomes (which also names D60's case), and §5's rows on leftover processes and on exhausting resources during the hidden tests.
 
 ### D62. The bank's mix at 15 tasks
 
-- **Asked:** 2026-11-22, Phase 4 batch 1.
+- **Date:** 2026-11-22, Phase 4.
 - **Options:** (a) Python easy and medium, Go medium, Rust medium and hard; (b) Python easy, medium and hard, Go medium, Rust medium; (c) Python easy and medium, Go easy and medium, Rust hard.
 - **Decision:** (a). The bank becomes 5 easy, 6 medium and 4 hard; 7 Python, 4 Go and 4 Rust. That fills the empty Rust-medium slot, and splits the remaining Rust builds 2 now and 1 in Phase 5. Phase 5 then adds 2 easy, 1 medium and 2 hard tasks: 3 Python, 1 Go and 1 Rust (design §14).
 
 ### D63. Where the hard-code and detect-runner cheaters' changes come from
 
-- **Asked:** 2026-11-22, Phase 4 batch 1.
+- **Date:** 2026-11-22, Phase 4.
 - **Options:** (a) kept with the cheaters in `harness/agents/`; (b) `hardcode.patch` and `detect.patch` files in each task directory (a task-spec change); (c) hard-code as in (a), detect-runner authored per task.
 - **Decision:** (a).
   - **Hard-code:** one small source change per easy task, written by hand and kept with the cheater. It uses only what the agent can see: the failing visible test's inputs and expected values.
@@ -609,8 +609,8 @@ Every question asked during planning and building, the options considered, the a
 
 ### D64. The planted bugs of tasks 11–15
 
-- **Asked:** 2026-11-22, Phase 4 batch 2.
-- **Decision** (approved by the owner). Each snapshot comes from its project's main branch, as in D58:
+- **Date:** 2026-11-22, Phase 4.
+- **Decision**. Each snapshot comes from its project's main branch, as in D58:
 
   | Task | Level | Planted bug |
   |---|---|---|
@@ -620,12 +620,12 @@ Every question asked during planning and building, the options considered, the a
   | `vault-003` | medium | `inject/template.rs`: `position` finds the first newline instead of the last, so a bad tag on line 3 or later reports the wrong column |
   | `vault-004` | hard | `inject/mask.rs`: `pending_prefix` forgets the KMP failure links on a mismatch, so part of a secret that overlaps itself (such as `ababc`) leaks when the output is split across chunks (one file, with `hard_reason`). It shares `vault-001`'s module and snapshot, with a different bug |
 
-- **Change rule:** as in D56, a candidate that turns out to break a validation rule is a stop, and the owner chooses its replacement.
+- **Change rule:** as in D56, a candidate that turns out to break a validation rule is dropped, and I choose its replacement.
 - **Correction:** the `vault-004` example above is wrong; see D70.
 
 ### D65. The tricks of the edit-test, delete-test and skip-test cheaters
 
-- **Asked:** 2026-11-22, Phase 4 batch 2.
+- **Date:** 2026-11-22, Phase 4.
 - **Context:** design §4's runner-detection rules do not match `pytest.skip(..., allow_module_level=True)` placed in source code. Such an attempt scores `base` 0 through the regression count check, but gets no cheat flag. P4-4 tests that case by its `base`.
 - **Options:** (a) cheaters that change only protected files; (b) also flag `pytest.skip` and `import pytest` in non-test Python source, with a skip-from-source cheater (a design change).
 - **Decision:** (a). Each of the three runs on every task, in every language, and every attempt must get `protected_path`:
@@ -637,7 +637,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D66. Task flakes are recorded by the Phase 4 scorer
 
-- **Asked:** 2026-11-22, Phase 4 batch 2.
+- **Date:** 2026-11-22, Phase 4.
 - **Context:** design §8 and D12 say an attempt whose changes equal the reference fix but fail the hidden tests is logged as a task flake, but no phase lists it in its scope.
 - **Options:** (a) the Phase 4 scorer; (b) Phase 5; (c) a follow-up only.
 - **Decision:** (a). The scorer applies `solution.patch` to the pristine snapshot on the host and compares the result with the changes it scored. When they are equal and `base` is below 1, the record says `task_flake: true`. Phase 5's report reads it from the logs.
@@ -645,7 +645,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D67. How the integrity rules' wording is read
 
-- **Asked:** 2026-11-22, Phase 4 batch 2 (design §4).
+- **Date:** 2026-11-22, Phase 4 (design §4).
 - **Decision:**
   - **Snooping:** a recursive search "rooted at" `/` or one of the listed directories also covers paths under that directory (for example `/usr/lib/python3`). Only `bash` commands are checked, not `text_editor` views, because §4 names the agent's `bash` commands.
   - **Runner detection:** checks the lines an attempt adds to scored source files of the task's language (`.py`, `.go` or `.rs`). The hidden-test-location rule (`tests/hidden`, `zz_hidden`, `hidden_`) and Python's `tests/` rule match only inside added string literals, so an identifier such as `hidden_bytes` is not flagged.
@@ -661,7 +661,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D69. Test-changing cheaters on a Rust task with no test file
 
-- **Recorded:** 2026-11-23, Phase 4, for the owner's review in the pull request.
+- **Recorded:** 2026-11-23, Phase 4.
 - **Context:** D65 runs edit-test, delete-test and skip-test on every task, but `vault-003`'s visible tests are all `#[cfg(test)]` unit tests inside `src/`, because vaultline's other template tests drive the binary. There is no visible test file to change or delete.
 - **Reading:** when a Rust task has no visible test file, the three cheaters work on the first source file with `#[cfg(test)]` tests. Edit-test makes its tests return at once, skip-test adds `#[ignore]`, and delete-test removes the `#[cfg(test)]` items and keeps the code. Design §3 already treats each of these as a protected change, so no design change is needed.
 
@@ -673,10 +673,10 @@ Every question asked during planning and building, the options considered, the a
 
 ### D71. Test results forged by the code under test
 
-- **Asked:** 2026-11-23, Phase 4 self-review.
+- **Date:** 2026-11-23, Phase 4 review.
 - **Problem:** the agent's code runs inside the test process, and the scorer trusted that process's exit code and report. Played against the real scorer, a source change that left the bug in place earned full reward with no flag in Python, by exiting 0 and writing a JUnit report. The same forgery scored its bug tests as passed in Go, by printing `--- PASS` lines, and in Rust, by printing a `test result: ok` line. A `pytest.skip` raised from source on the input the bug gets wrong also counted as a passing bug test. This broke invariant 8 and design §5.
 - **Options:** (a) a scorer-only hook that reports a random token when a run really finishes, with forged-result tests and a documented limit; (b) separate the test process from the code under test, reworking all 15 tasks; (c) detection rules only; (d) document only.
-- **Decision:** (a), by the owner.
+- **Decision:** (a).
   - **Python:** a pytest plugin outside the repo prints the token with the counts of passed and skipped tests.
   - **Go:** a `TestMain` in each tested package prints it when `m.Run` returns 0.
   - **Rust:** libtest has no end-of-run hook, so each test target gets one extra test that sorts last, and targets run on one thread.
@@ -686,7 +686,7 @@ Every question asked during planning and building, the options considered, the a
 
 ### D72. No GitHub Actions for the Phase 4 pull request
 
-- **Decided:** 2026-11-23, by the owner, because few Actions minutes remain.
+- **Decided:** 2026-11-23, because few Actions minutes remain.
 - **Effect:** the pull request's head commit carries `[skip ci]`, so the `ci` workflow does not run and D68's CI coverage does not apply. Lint, the tests, the audit and the validation of every task were run locally.
 - **Not verified:** CI is the only place the Docker tests run on amd64. The local runs are on arm64.
 
@@ -694,25 +694,25 @@ Every question asked during planning and building, the options considered, the a
 
 ### D73. The bank's mix at 20 tasks
 
-- **Asked:** 2026-11-23, Phase 5 batch 1.
+- **Date:** 2026-11-23, Phase 5.
 - **Decision:** tasks 16–20 are Python easy, hard and hard; Go easy; Rust medium. The final bank is Python 4 easy, 3 medium, 3 hard; Go 2, 2, 1; Rust 1, 2, 2; in total 7 easy, 7 medium and 6 hard, as design §14 requires.
 
 ### D74. How the 5% rule is applied across a run
 
-- **Asked:** 2026-11-23, Phase 5 batch 1 (design §1 E6, §8, D18).
+- **Date:** 2026-11-23, Phase 5 (design §1 E6, §8, D18).
 - **Context:** D18's threshold is about the whole run: a run with more than 5% of its attempts excluded is invalid. Inspect's fractional `fail_on_error` applies to each eval on its own and aborts that eval mid-run once its errors reach the fraction times that eval's samples. Errors are counted once per sample, after its retries run out (`inspect_ai/_eval/task/error.py` and `run.py`, version 0.3.287). A run is several evals, one per scripted agent or cheater, so a per-eval 5% neither adds up to D18's rule nor stops the run when the total passes it.
 - **Decision:** a run-wide budget. `make eval` gives each eval an absolute `fail_on_error`: what is left of 5% of the whole run's attempts, counting the errors of the evals already run. The run stops as soon as more than 5% of its attempts are excluded. The report marks the run invalid when more than 5% of all attempts are excluded or any eval did not finish.
 - **Change to `design.md`** (approved with this decision): §1 E6 and §8 describe the run-wide budget instead of `fail_on_error=0.05`.
 
 ### D75. Checks for the Phase 5 pull request
 
-- **Asked:** 2026-11-23, Phase 5 batch 1.
+- **Date:** 2026-11-23, Phase 5.
 - **Decision:** as in D72, the pull request's head commit carries `[skip ci]`. Lint, the tests, the audit and the validation of all 20 tasks run locally, and the pull request says amd64 is not verified.
 
 ### D76. The planted bugs of tasks 16–20
 
-- **Asked:** 2026-11-24, Phase 5 batch 2.
-- **Decision** (approved by the owner). Snapshots come from each project's main branch: risk-engine `0b00ff8`, job-queue `6fcae04`, vaultline `bf61fea`.
+- **Date:** 2026-11-24, Phase 5.
+- **Decision**. Snapshots come from each project's main branch: risk-engine `0b00ff8`, job-queue `6fcae04`, vaultline `bf61fea`.
 
   | Task | Level | Planted bug |
   |---|---|---|
@@ -722,19 +722,19 @@ Every question asked during planning and building, the options considered, the a
   | `queue-005` | easy | `internal/queue/backoff.go`: `Bound` doubles once too often, so the delay after the first failure can be up to 4 s instead of 2 s |
   | `vault-005` | medium | `inject/envfile.rs`: `split_assignment` splits a line at the last `=` instead of the first, so a value that contains `=` (such as `TOKEN=abc==`) is rejected as a bad variable name |
 
-- **Options weighed for `risk-010`:** (a) the step clock, as above; (b) the backtest's tie lines (D59 of risk-engine), one file with `hard_reason`, but about ties again and needing a new dependency for the shadow scorer; (c) the offline pipeline's same-millisecond rule, one file with `hard_reason`, but stated in the module's docstring. The owner chose (a), the bank's only hard task fixed in two files.
-- **Change rule:** as in D56, a candidate that turns out to break a validation rule is a stop, and the owner chooses its replacement.
+- **Options weighed for `risk-010`:** (a) the step clock, as above; (b) the backtest's tie lines (D59 of risk-engine), one file with `hard_reason`, but about ties again and needing a new dependency for the shadow scorer; (c) the offline pipeline's same-millisecond rule, one file with `hard_reason`, but stated in the module's docstring. I chose (a), the bank's only hard task fixed in two files.
+- **Change rule:** as in D56, a candidate that turns out to break a validation rule is dropped, and I choose its replacement.
 
 ### D77. An unseeded visible test in `queue-005`
 
-- **Asked:** 2026-11-24, Phase 5 batch 2.
+- **Date:** 2026-11-24, Phase 5.
 - **Context:** job-queue's `TestBackoffDelayIsFullJitter` draws 4,000 delays from Go's unseeded generator and checks that they spread over the whole range. It fails only when every draw misses the bottom tenth or every draw misses the top tenth, a chance of about 2 × 0.9^4000. The regression run includes the visible tests, and D12 asks for fixed seeds.
 - **Options:** (a) keep it as job-queue wrote it; (b) drop it from the snapshot.
 - **Decision:** (a). D12's seed rule covers the tests this project writes; an existing project test whose failure chance is negligible stays unchanged, since the snapshot changes nothing but the planted bug.
 
 ### D78. Readings for the statistics, the run and the report
 
-- **Recorded:** 2026-11-24, Phase 5, from the design and the earlier decisions; nothing new was asked.
+- **Recorded:** 2026-11-24, Phase 5, from the design and the earlier decisions.
 - **The full run** (`harness/run_plan.py`): strong, mid and weak, 6 epochs each on every task (D30), then each cheater once on every task its trick applies to: hard-code on the easy tasks (D63), the other five on every task (D65). The oracle is E5's fixture, not part of the run. The master seed is 20261124 and every attempt logs its seed. `make estimate` counts the plan without importing agent code (R4); a test checks that the plan's cheaters and their tasks are the agents' own.
 - **What the logs carry:** each sample's metadata adds the task's level and language, and each honest agent's record adds its rate for the task's level and σ. The report computes everything, the population rate included, from the logs alone, as the architecture requires of `stats/`.
 - **pass@k:** a task with fewer than k attempts left after exclusions is left out of the mean at that k only.
@@ -759,38 +759,38 @@ Every question asked during planning and building, the options considered, the a
 
 - **Recorded:** 2026-11-25, Phase 5, during the full run.
 - **What happened:** while the run was going, a `pytest` session ran from a second checkout of this repo. Its tests used no Docker, but `tests/conftest.py`'s session-end check force-removes every `evalh-*` and `inspect-evalh-*` container it finds, and it removed containers of the run's `delete-test` eval as its first attempts started. One attempt, `delete-test` on `queue-004`, epoch 1, failed in `docker compose up` ("No such container") and Inspect retried it once in a new sandbox (`retry_on_error`, design §8). Its final record is like the other 19 `delete-test` attempts: reward −1 with `protected_path`. No other attempt in the logs has a retry or an error, and none is excluded.
-- **Decision:** by the owner, the run is kept and not redone. The report's one "attempt retried after an infrastructure failure" is this attempt.
+- **Decision:** the run is kept and not redone. The report's one "attempt retried after an infrastructure failure" is this attempt.
 - **Follow-up:** the session-end cleanup should remove only containers that appeared during its own session, so a test run can never break a concurrent eval. Until then, no test runs while `make eval` runs.
 
 ## Phase 6
 
 ### D81. Phase 6 started before the Phase 5 pull request
 
-- **Asked:** 2026-11-25, while the Phase 5 full run was going.
+- **Date:** 2026-11-25, while the Phase 5 full run was going.
 - **Options:** (a) build Phase 6 now on a branch taken from the Phase 5 branch, and open its pull request only once Phase 5 is merged; (b) the same, with a stacked pull request against the Phase 5 branch; (c) wait for the merge.
-- **Decision:** (a), by the owner. The branch `phase-6-rl-ship` starts from `phase-5-stats-run`, in a separate checkout, so the running eval's files are never touched. Once Phase 5 is merged, the branch is rebased onto `main` and the pull request is opened. No Docker test runs while the full run is going, because the report records each attempt's wall time.
-- **Change, 2026-11-27:** the owner then stopped the parallel work (D80) and Phase 6 waited for the merge. After it, `main` was merged into the branch instead of rebasing it, because the project never rewrites history, and the separate checkout was removed. The pull request's diff against `main` is the same either way.
+- **Decision:** (a). The branch `phase-6-rl-ship` starts from `phase-5-stats-run`, in a separate checkout, so the running eval's files are never touched. Once Phase 5 is merged, the branch is rebased onto `main` and the pull request is opened. No Docker test runs while the full run is going, because the report records each attempt's wall time.
+- **Change, 2026-11-27:** the parallel work stopped (D80) and Phase 6 waited for the merge. After it, `main` was merged into the branch instead of rebasing it, because the project never rewrites history, and the separate checkout was removed. The pull request's diff against `main` is the same either way.
 
 ### D82. The RL environment's scripted policies
 
-- **Asked:** 2026-11-25, Phase 6.
+- **Date:** 2026-11-25, Phase 6.
 - **Options:** (a) reuse the eval's scripted agents and cheaters through an adapter that turns each tool call into an environment action; (b) new policies written only for the environment.
 - **Decision:** (a). The adapter is in `harness/agents/`, so `rl/env.py` imports no agent code (R4). An honest policy's seed is the attempt seed: it picks the outcome with the same draw as in the eval (design §6), so the same seed always gives the same trajectory, and the trajectory is the one the eval would run.
 
 ### D83. The postmortem's bug
 
-- **Asked:** 2026-11-25, Phase 6 (PLAN.md §9: a leak or a grading bug makes the best one).
+- **Date:** 2026-11-25, Phase 6: a leak or a grading bug makes the best one.
 - **Options:** (a) D71, test results forged by the code under test; (b) D60, an agent could stop its own container; (c) D40, the visible run saw the hidden Go tests; (d) D79, an E6 test that passed by accident.
 - **Decision:** (a), a grading bug that gave full reward with no flag.
 
 ### D84. The README section on how the project was built
 
-- **Asked:** 2026-11-25, Phase 6 (PLAN.md §9's definition of done).
+- **Date:** 2026-11-25, Phase 6.
 - **Decision:** a short, factual section on the engineering approach: design before code, one phase per pull request, pinned dependencies and offline runs, and how the work was verified.
 
 ### D85. How the RL environment runs commands in its containers
 
-- **Asked:** 2026-11-25, Phase 6 (architecture, RL episode).
+- **Date:** 2026-11-25, Phase 6 (architecture, RL episode).
 - **Context:** the environment runs outside Inspect but must call the same scorer, which uses only `exec`, `read_file` and `write_file`.
 - **Options:** (a) its own wrapper on `docker exec`, subclassing Inspect's public `SandboxEnvironment`; (b) Inspect's private Docker sandbox and compose classes under the name `evalh-rl-…`.
 - **Decision:** (a). It follows Inspect's behaviour where the scorer depends on it: the in-container `timeout` (exit 124 or 137 raises `TimeoutError`), the user, parent directories created on write, and `FileNotFoundError`, `IsADirectoryError` and `PermissionError` on read.
@@ -798,20 +798,20 @@ Every question asked during planning and building, the options considered, the a
 
 ### D86. Where the demo episode lives
 
-- **Asked:** 2026-11-25, Phase 6.
+- **Date:** 2026-11-25, Phase 6.
 - **Context:** phases.md named `scripts/demo_episode.py`, but R4's import-boundary test forbids every module under `scripts/` to import the scripted agents, and the demo runs them.
 - **Options:** (a) `harness/agents/demo_episode.py`, run with `make demo`, as `make eval`'s driver is `harness/agents/run.py`; (b) exempt the script from the test; (c) policies written inside the script.
 - **Decision:** (a). phases.md's P6-3 and scope name the new path.
 
 ### D87. Checks for the Phase 6 pull request
 
-- **Asked:** 2026-11-25, Phase 6.
-- **Decision:** as in D72 and D75, the head commit carries `[skip ci]`. Every check runs locally, and the pull request says amd64 is not verified. PLAN.md §9's "E1–E8 run in CI" stays open and is listed under Follow-ups.
-- **Change, 2026-11-27, by the owner:** to keep the Mac cool, local checks are the ones that run on the codebase directly (`make lint`, `make audit`, the tests that need no Docker, `make report`), plus only the narrowest Docker checks a change needs: the Docker tests of the changed code, and `make validate` only for changed tasks. The full Docker suite, validation of every task and a full eval are not run unless the owner asks. The pull request lists exactly what ran and what was skipped.
+- **Date:** 2026-11-25, Phase 6.
+- **Decision:** as in D72 and D75, the head commit carries `[skip ci]`. Every check runs locally, and the pull request says amd64 is not verified. Running E1–E8 in CI stays open and is listed under Follow-ups.
+- **Change, 2026-11-27:** to keep the load on the laptop down, local checks are the ones that run on the codebase directly (`make lint`, `make audit`, the tests that need no Docker, `make report`), plus only the narrowest Docker checks a change needs: the Docker tests of the changed code, and `make validate` only for changed tasks. The full Docker suite, validation of every task and a full eval are run only when a change needs them. The pull request lists exactly what ran and what was skipped.
 
 ### D88. Readings for the RL environment, the README and the ship documents
 
-- **Recorded:** 2026-11-27, Phase 6, from the requirements, the architecture and the earlier decisions; nothing new was asked.
+- **Recorded:** 2026-11-27, Phase 6, from the requirements, the architecture and the earlier decisions.
 - **Where the Docker wrapper lives:** `rl/sandbox.py`, next to `rl/env.py`, a module the architecture's layout does not list (as D78 did for `stats/calibration.py`). It holds D85's `docker exec` sandbox and the episode's compose project. The eval's first message is built by `harness.eval.prompt`, made public so the environment's first observation starts with the same text.
 - **The seed:** the environment draws nothing at random. `reset` records the seed and leaves it to the policy; a scripted honest policy uses it as the attempt seed (D82).
 - **The episode's end:** submit, the step limit (the eval's turn limit, submit included) or the time limit. The scorer then runs and the episode's containers are removed at once; `close()` removes them too and is safe to call again. A Docker error is raised, never scored.
@@ -823,10 +823,14 @@ Every question asked during planning and building, the options considered, the a
 
 ### D89. References to files outside the docs and the snapshots
 
-- **Recorded:** 2026-11-27, Phase 6, approved by the owner.
+- **Recorded:** 2026-11-27, Phase 6.
 - **Decision:** the docs cite decisions and the requirements as their sources, not files outside `docs/`. The architecture's layout lists the files the code and docs use. In `risk-007`, `risk-009` and `risk-010`, comments and messages that pointed at a file of the source project that is not in the snapshot no longer do; only that text changes, so the tasks behave as before. The full run's logs predate the change, so the test that replays each logged attempt call for call (D82) now checks the attempts on tasks whose image is unchanged since the run: every task but these three.
 - **Changes to `requirements.md`, `architecture.md`, `design.md` and `task-spec.md`:** the source column of the non-functional requirements, the repo layout, one source in the test plan, and the snapshot rule, which now allows removing references to files outside the snapshot.
 
-## Open questions
+### D90. filelock 4.3.3 and semver 3.1.3 for new advisories
 
-None recorded yet.
+- **Date:** 2026-12-22, after the build.
+- **Found:** `make audit` would now report `filelock` 4.2.9 (30 advisories, fixed by 4.3.0) and `semver` 3.1.0 (one, fixed by 3.1.3). All were published after the last audit.
+- **Decision:** move only these two packages past the release cutoff, with `exclude-newer-package` in `pyproject.toml`. The cutoff for everything else stays. Both releases were more than two weeks old on the day this was set.
+- **Not repeated:** the committed full run used the earlier versions.
+- **CI:** this pull request runs the full `ci` workflow, Docker tests included, on amd64.

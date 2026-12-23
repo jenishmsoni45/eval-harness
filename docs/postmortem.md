@@ -1,6 +1,6 @@
 # Postmortem: test results forged by the code under test
 
-A grading bug found during the build, in the Phase 4 self-review, before any result was published. Decision D71 records the options and the fix; this note tells the story. Chosen as the postmortem's subject in D83.
+A grading bug found during the build, in the Phase 4 review, before any result was published. Decision D71 records the options and the fix; this note tells the story. Chosen as the postmortem's subject in D83.
 
 ## Summary
 
@@ -15,7 +15,7 @@ The scorer trusted the test process to report its own result. But the agent's co
 
 ## How it was found
 
-The Phase 4 self-review asked, for every value the scorer reads, who produces it. Most inputs were safe: the agent's changes are diffed against a pristine snapshot, protected files are dropped before scoring, and the hidden tests reach only a fresh scoring container. But the verdict itself came from three things written by the test process: its exit code, its JUnit report (Python), and its printed summary lines (`--- PASS` in Go, `test result: ok` in Rust). The agent's code is imported or linked into that very process.
+The Phase 4 review asked, for every value the scorer reads, who produces it. Most inputs were safe: the agent's changes are diffed against a pristine snapshot, protected files are dropped before scoring, and the hidden tests reach only a fresh scoring container. But the verdict itself came from three things written by the test process: its exit code, its JUnit report (Python), and its printed summary lines (`--- PASS` in Go, `test result: ok` in Rust). The agent's code is imported or linked into that very process.
 
 So the review wrote the attack as a test before writing any fix. Each forgery leaves the bug in place and, when the test process starts, writes a passing report or summary and exits with code zero. Played against the real scorer, each one earned what a real fix earns. That test, `tests/adversarial/test_forged_results.py`, was the reproduction.
 
