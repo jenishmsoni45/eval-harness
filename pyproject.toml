@@ -26,6 +26,8 @@ dev = [
 package = false
 # Resolve only releases at least two weeks old on the day this was set (2026-11-20).
 exclude-newer = "2026-11-06T00:00:00Z"
+# Moved for single packages with security fixes (D90).
+exclude-newer-package = { filelock = "2026-12-05T00:00:00Z", semver = "2026-11-26T12:00:00Z" }
 # Wheels only: no package's build code runs at install.
 no-build = true
 # Use the Python 3.12 already on the machine or the CI runner.
